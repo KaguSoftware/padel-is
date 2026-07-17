@@ -48,16 +48,26 @@ See **AGENTS.md** — it's the real reference. The three that bite hardest:
 
 ## Current status
 
-**Built and verified:**
-- Scaffold, all deps, shadcn components. `npm run build` passes; `npx tsc --noEmit` clean.
-- Design system: OKLCH tokens light+dark, derived from the club's real site tokens.
-  `npm run check:contrast` — **14/14 pairings pass in both themes**.
-- Supabase clients (browser/server/proxy/service), `src/proxy.ts`, session layer with
-  `session_context()` RPC + `requireSection` / `requireAdmin`.
-- Migrations 0001–0004. `scripts/migrate.mjs` + `scripts/bootstrap-admin.mjs` written.
-- Auth (login + sign-out), app shell (sidebar, topbar, theme toggle, mobile sheet, user menu).
-- Clients module: list with debounced search + status filter, create dialog, edit form, detail page,
-  admin-only delete with confirm. Two distinct empty states. Skeleton loading.
+**All eight modules are built** (commits `35984a7`, `d53af78`). `npm run build` and
+`npx tsc --noEmit` pass; `npm run check:contrast` passes 16/16 in both themes.
+
+| Module | State |
+|---|---|
+| Panel | Today's bookings, member count, month income, outstanding. Only queries what the user's grants allow |
+| Rezervasyonlar | Day view, local status tabs, create/complete/no-show/cancel. **DB-enforced conflict prevention** |
+| Üyeler | List with local tabs + Turkish search, create/edit/detail, admin-only delete |
+| Kortlar & Alanlar | The club's 10 real bookable areas, grouped by activity, CRUD |
+| Finans | Ledger, expenses, payments, charges, month totals, outstanding |
+| Ekipman | 12 real items, condition tracking, search, CRUD |
+| Personel | Roles + **section-grant toggles** (the access model made tangible) |
+| Raporlar | Revenue by resource / activity / expense category |
+
+**The three things worth knowing about the architecture:**
+1. **Nothing is called "court".** A `resource` is anything bookable, an `activity_type` is what
+   happens on it. Adding a court or a discipline is a row.
+2. **Double-booking is impossible**, enforced by a gist exclusion constraint — not by app code,
+   which cannot be atomic across two staff on two phones.
+3. **One signed ledger** carries all three payment models. Balance is `sum(amount)`, never stored.
 
 **Verified in a real browser against the live database (2026-07-17)**, via Playwright:
 - Signed out → `/` returns 307 to `/login`. Sign-in as `testuser@gmail.com` works.
@@ -103,28 +113,29 @@ Plus one the contrast script caught: dark-mode `--destructive` at L 0.65 gave a 
 
 ## Roadmap / next steps
 
-1. **← ACTIVE: apply migrations 0003 + 0004**, then verify the app end-to-end in a browser (login,
-   clients CRUD, RLS from the client, light/dark).
-2. Get `SUPABASE_DB_URL` (session pooler) into `.env.local` so `npm run db:migrate` works and the
+1. **← ACTIVE: apply `supabase/MIGRATION_0009_TO_0010.sql`.** Until it runs, `/finance` and `/` error
+   (they call a `finance_summary` RPC that doesn't exist yet) and bookings show 3 hours off.
+2. Verify the write paths in a browser — create/edit/delete were never driven, only reads.
+3. Get `SUPABASE_DB_URL` (session pooler) into `.env.local` so `npm run db:migrate` works and the
    SQL-editor detour goes away.
-3. **Resources + bookings** — the generic `resource` + `activity_type` spine (see below). This is the
-   real heart of the system and the biggest design task left.
-4. Finance: payments, packages/credits, memberships → one client ledger.
-5. Equipment, staff management, reports.
+4. Sell a package / burn a credit at the desk — the tables exist, the UI doesn't.
+5. Client detail: show booking history + balance on the same page.
 6. Deploy to Vercel.
 
 ## Deliberately partial — grows later (scope ledger)
 
+All eight nav items are live. What's thin:
+
 | Area | What shipped now | Intended full shape | Grows in |
 |---|---|---|---|
-| Dashboard | One real tile (member count) + an honest "yakında" panel | Today's bookings, court occupancy, daily revenue | With each module |
-| Nav | Only Panel + Üyeler are live; 6 items render disabled with a "yakında" chip | All modules routed | Per module |
-| Clients list | Hard cap of 200 rows, no pagination | Pagination/virtualisation | When the club passes a few hundred members |
-| Client detail | Name/phone/email/status/notes only | Booking history, balance, package credits, attendance | With bookings + finance |
-| Bookings/resources | **Nothing.** Schema designed, not written | `resource` + `activity_type` spine covering padel, pickleball, foot tennis, Hyrox, Dövüş, recovery; conflict detection | Next major slice |
-| Finance | **Nothing.** All three payment models confirmed to coexist | Pay-per-booking + prepaid packages/credits + memberships, one ledger, expenses | After bookings |
-| Staff admin | **Nothing.** Section grants exist in DB + `session_context()`, no UI | Invite staff, grant/revoke sections | Later |
-| `last_seen_at` | Column exists, always null | Maintained by the bookings module | With bookings |
+| Client detail | Name/phone/email/status/notes | Booking history, balance, package credits on the same page | Next |
+| Bookings | Day view (list). Conflict prevention is real and enforced by the DB | Week/resource grid, drag to reschedule, recurring bookings | Later |
+| Packages/memberships | Tables + seed data exist; **no UI to sell or burn a credit** | Sell a package at the desk, decrement on booking, expiry warnings | Next |
+| Equipment loans | `equipment_loans` table exists; **no UI** | Lend a racket to a member, see what's out | Later |
+| Finance | Payments, charges, expenses, balances | Refunds, per-coach commission, exportable monthly reports | Later |
+| Reports | Revenue by resource / activity / expense category, this month | Date-range picker, occupancy %, trends over time | Later |
+| Lists | 200-row cap on clients, 200 on ledger | Pagination once the club outgrows it | When needed |
+| Cafe / co-working | Out of scope by decision | — | — |
 
 ## Gotchas / open issues
 
