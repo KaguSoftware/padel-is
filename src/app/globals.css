@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-ink: var(--accent-ink);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-bricolage);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/*
+ * O'Padel design tokens — see DESIGN.md.
+ *
+ * Brand source of truth: opadel.co/public/template/css/custom.css :root
+ *   --accent-color: #c5d61d  -> oklch(0.835 0.184 115.5)   the padel-ball lime
+ *   --primary-color: #000000 · --bg-color: #F7F7F7 · Manrope + Bricolage Grotesque
+ *
+ * THE LOAD-BEARING RULE — measured, not guessed (scripts/check-contrast.mjs):
+ *   white text on the lime = 1.57:1  (unreadable)
+ *   black text on the lime = 12.00:1
+ * The lime is a SURFACE FOR BLACK TEXT, never a fill under white text. So
+ * --primary is near-black (buttons are black) and the lime is --accent, spent
+ * only on: active nav, focus ring, key CTAs, "live now", chart-1.
+ *
+ * --accent-ink is the lime rewritten as TEXT on light surfaces. The brand lime
+ * at L 0.835 only reaches 3.54:1 on white, and a naive darkening clips out of
+ * sRGB. Solved for the lightest in-gamut lime at hue 115.5 that clears 4.5:1:
+ * oklch(0.54 0.123 115.5) = #6c7600 @ 4.94:1.
+ *
+ * The site's own body text (#808080 on #F7F7F7) is 3.69:1 and FAILS WCAG AA.
+ * We do not copy that: --muted-foreground is 7.77:1. Staff read dense tables
+ * all day. Same character, legible.
+ */
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+
+  /* Primary is BLACK, not the lime — see the rule above. */
+  --primary: oklch(0.145 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.44 0 0);
+
+  /* The lime. Black text only. */
+  --accent: oklch(0.835 0.184 115.5);
+  --accent-foreground: oklch(0.16 0.03 115.5);
+  /* The lime as TEXT/1px borders on light surfaces. */
+  --accent-ink: oklch(0.54 0.123 115.5);
+
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.55 0.13 150);
+  --warning: oklch(0.68 0.15 70);
+
+  --border: oklch(0.916 0 0);
+  --input: oklch(0.916 0 0);
+  --ring: oklch(0.54 0.123 115.5);
+
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-border: oklch(0.916 0 0);
+  --sidebar-accent: color-mix(in oklch, var(--accent) 22%, var(--sidebar));
+  --sidebar-accent-foreground: oklch(0.16 0.03 115.5);
+
+  --chart-1: oklch(0.835 0.184 115.5);
+  --chart-2: oklch(0.55 0.13 150);
+  --chart-3: oklch(0.55 0.10 240);
+  --chart-4: oklch(0.68 0.15 70);
+  --chart-5: oklch(0.55 0.02 115);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.195 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.195 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+
+  /* Inverted: on dark, the primary button is white with black text. */
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+
+  --secondary: oklch(0.26 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.26 0 0);
+  --muted-foreground: oklch(0.715 0 0);
+
+  /* On dark the brand lime hits 12.26:1 — it needs no darkened variant. */
+  --accent: oklch(0.835 0.184 115.5);
+  --accent-foreground: oklch(0.16 0.03 115.5);
+  --accent-ink: oklch(0.835 0.184 115.5);
+
+  /* Not the usual "lighten the red for dark mode" move: at L 0.65 a white label
+     only reaches 3.45:1. Held at L 0.58 so the destructive button — the most
+     dangerous control in the app — keeps a readable label. */
+  --destructive: oklch(0.58 0.20 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.65 0.14 150);
+  --warning: oklch(0.75 0.15 70);
+
+  --border: oklch(0.30 0 0);
+  --input: oklch(0.32 0 0);
+  --ring: oklch(0.835 0.184 115.5);
+
+  --sidebar: oklch(0.115 0 0);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-border: oklch(0.30 0 0);
+  --sidebar-accent: color-mix(in oklch, var(--accent) 18%, var(--sidebar));
+  --sidebar-accent-foreground: oklch(0.90 0.10 115.5);
+
+  --chart-2: oklch(0.65 0.14 150);
+  --chart-3: oklch(0.62 0.10 240);
+  --chart-4: oklch(0.75 0.15 70);
+  --chart-5: oklch(0.72 0.02 115);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    /* Tables and money columns line up. */
+    font-variant-numeric: tabular-nums;
+  }
+  /* Tailwind v4's preflight does NOT reset anchor colour, so links fall back to
+     the browser default and any text inside a <Link> gets tinted — which turned
+     every member's email lime. Links inherit; colour is applied deliberately. */
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  /* Reduced motion is not optional. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Signature — the court line.
+ * A padel court is defined by its painted lines; this is that, reduced to one
+ * lime rule with a fade at each end. Reserved for the login hero and large
+ * empty states. It never appears in the working chrome: the daily UI stays
+ * quiet and the personality lives in the accent.
+ */
+@utility court-line {
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    var(--accent) 15%,
+    var(--accent) 85%,
+    transparent
+  );
+}
