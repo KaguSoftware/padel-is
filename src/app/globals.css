@@ -174,9 +174,8 @@
     /* Tables and money columns line up. */
     font-variant-numeric: tabular-nums;
   }
-  /* Tailwind v4's preflight does NOT reset anchor colour, so links fall back to
-     the browser default and any text inside a <Link> gets tinted — which turned
-     every member's email lime. Links inherit; colour is applied deliberately. */
+  /* Links inherit their colour; it is applied deliberately at the call site.
+     Defensive: keeps a bare <a> from ever falling back to the browser's blue. */
   a {
     color: inherit;
     text-decoration: inherit;

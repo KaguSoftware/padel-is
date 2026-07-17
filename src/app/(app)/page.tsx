@@ -1,19 +1,28 @@
 import Link from "next/link";
-import { ArrowRight, Users } from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 import { getSessionContext, canAccess } from "@/lib/data/session";
 import { countClientsByStatus } from "@/lib/data/clients";
+import { todaySummary } from "@/lib/data/bookings";
+import { monthSummary } from "@/lib/data/finance";
 import { PageHeader } from "@/components/shell/page-header";
+import { StatTile } from "@/components/shell/stat-tile";
 import { Button } from "@/components/ui/button";
+import { money, formatSlot } from "@/lib/format";
 
 export default async function DashboardPage() {
   const ctx = await getSessionContext();
-  const showClients = canAccess(ctx, "clients");
 
-  // Only the clients module exists so far, so only its numbers are real. The
-  // dashboard grows a row per module rather than shipping fake tiles now.
-  const counts = showClients
-    ? await countClientsByStatus(ctx.supabase)
-    : null;
+  const showBookings = canAccess(ctx, "bookings");
+  const showClients = canAccess(ctx, "clients");
+  const showFinance = canAccess(ctx, "finance");
+
+  // Only fetch what this user may see. A coach without the finance grant costs
+  // no finance query, and RLS would return nothing anyway.
+  const [today, clients, month] = await Promise.all([
+    showBookings ? todaySummary(ctx.supabase) : null,
+    showClients ? countClientsByStatus(ctx.supabase) : null,
+    showFinance ? monthSummary(ctx.supabase) : null,
+  ]);
 
   const firstName = ctx.profile.full_name.split(" ")[0] || "";
 
@@ -21,50 +30,78 @@ export default async function DashboardPage() {
     <>
       <PageHeader
         title={firstName ? `Merhaba, ${firstName}` : "Panel"}
-        description="O'Padel kulüp yönetim sistemi."
+        description="Bugün kulüpte olan biten."
       />
 
-      {counts && (
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/clients"
-            className="group flex min-w-56 flex-1 items-center gap-4 rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover:border-accent-ink/40"
-          >
-            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted">
-              <Users className="size-5 text-muted-foreground" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-2xl font-semibold leading-none">
-                {counts.total}
-              </span>
-              <span className="mt-1 block text-sm text-muted-foreground">
-                üye · {counts.active} aktif
-              </span>
-            </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5" />
-          </Link>
-        </div>
-      )}
-
-      {/* SCOPE(P1): the dashboard is deliberately one tile. GROWS LATER -> today's
-          bookings, court occupancy, and revenue land as their modules do. Saying
-          so beats an empty screen that looks broken. */}
-      <div className="mt-8 rounded-lg border border-dashed border-border p-6">
-        <h2 className="font-display text-base font-medium">Yakında</h2>
-        <p className="mt-1 max-w-prose text-sm text-muted-foreground text-pretty">
-          Bugünün rezervasyonları, kort doluluğu ve günlük ciro bu panelde
-          görünecek. Şu anda yalnızca <strong className="font-medium">Üyeler</strong>{" "}
-          modülü hazır.
-        </p>
-        {showClients && (
-          <Button asChild variant="outline" size="sm" className="mt-4">
-            <Link href="/clients">
-              Üyelere git
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
+      <div className="flex flex-wrap gap-3">
+        {today && (
+          <StatTile
+            label="Bugünkü rezervasyon"
+            value={String(today.count)}
+            hint={money(today.revenue)}
+          />
+        )}
+        {clients && (
+          <StatTile
+            label="Aktif üye"
+            value={String(clients.active)}
+            hint={`${clients.total} toplam`}
+          />
+        )}
+        {month && (
+          <>
+            <StatTile label="Bu ay gelir" value={money(month.income)} tone="positive" />
+            <StatTile
+              label="Tahsil edilmemiş"
+              value={money(month.outstanding)}
+              tone={month.outstanding > 0 ? "negative" : "default"}
+            />
+          </>
         )}
       </div>
+
+      {today && (
+        <div className="mt-8">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 className="font-display text-base font-medium">Sıradaki</h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/bookings">
+                Tüm program
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
+
+          {today.upcoming.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+              <CalendarDays className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="mt-3 text-sm text-muted-foreground">
+                Bugün için kalan rezervasyon yok.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-border">
+              {today.upcoming.map((b) => (
+                <Link
+                  key={b.id}
+                  href="/bookings"
+                  className="flex items-center gap-4 border-b border-border px-4 py-3 transition-colors duration-150 last:border-0 hover:bg-muted/50"
+                >
+                  <span className="w-28 shrink-0 text-sm font-medium tabular-nums">
+                    {formatSlot(b.starts_at, b.ends_at)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {b.resource?.name ?? "—"}
+                  </span>
+                  <span className="min-w-0 truncate text-sm text-muted-foreground">
+                    {b.client?.full_name ?? "Misafir"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
